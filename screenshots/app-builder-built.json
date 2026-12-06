@@ -1,0 +1,42 @@
+{
+  "url": "http://127.0.0.1:8081/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "Acionador",
+      "hasCanvas": false,
+      "bodyTextLen": 634,
+      "bodyTextHash": "376b012b3a6dc2ea87dba71a83737f87e0b2ad05c3d0e65278339a95528335a1",
+      "bodyTextPrefix": "MQTT Acionador O dedo vai até a botoeira, segura o tempo escolhi",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "Acionador",
+      "hasCanvas": false,
+      "bodyTextLen": 413,
+      "bodyTextHash": "e12e8b50280c9e752cd231b7f88503331e60629b1855505e37b936a9279d2ff8",
+      "bodyTextPrefix": "MQTT Acionador Comandos de qualquer lugar, via MQTT Conectando… ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built-mobile.png"
+    }
+  },
+  "brandWarnings": [
+    "BRAND NOTE: no custom public/og.jpg — the platform will serve the og.grok.me placeholder. Custom cards are the default for games of every kind (DOM board/word games included), whimsical apps, creative tools, and brand-forward pages — only plain utilities (converters, CRUD trackers, admin dashboards) keep the placeholder. If this app is not a plain utility, finish the brand-asset pass per /workspace/.grok/skills/og/SKILL.md."
+  ],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-built.json",
+  "divergesFromBaseline": true,
+  "baselineReasons": [
+    "mobile: body text replaced (similar length, page start changed)"
+  ]
+}

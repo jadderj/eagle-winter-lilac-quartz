@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#12110e">
+  <title>Acionador</title>
+  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+  <style>
+    :root {
+      --ink: #12110e;
+      --paper: #f3efe6;
+      --brass: #d4a24c;
+      --line: #2a261f;
+      --ok: #2f8f4e;
+      --bad: #c4493a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--ink);
+      color: var(--paper);
+      font: 16px/1.4 system-ui, -apple-system, sans-serif;
+      padding: 20px 16px 40px;
+    }
+    main { max-width: 420px; margin: 0 auto; }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 24px;
+      letter-spacing: .06em;
+      font-weight: 650;
+    }
+    .sub { color: #9a9284; font-size: 13px; margin: 0 0 18px; }
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--bad);
+      flex-shrink: 0;
+    }
+    .dot.on { background: var(--ok); }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    button.big {
+      border: 0;
+      border-radius: 16px;
+      padding: 22px 12px;
+      font-size: 17px;
+      font-weight: 650;
+      background: #241e16;
+      color: var(--paper);
+      min-height: 88px;
+      transition: background .12s ease, transform .12s ease, color .12s ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    button.big:active,
+    button.big.pressed {
+      background: var(--brass);
+      color: #1a140c;
+      transform: scale(.97);
+    }
+    button.big.primary {
+      background: var(--brass);
+      color: #1a140c;
+    }
+    button.big.primary:active,
+    button.big.primary.pressed {
+      background: #f0c36a;
+      color: #1a140c;
+    }
+    button.big.wide { grid-column: 1 / -1; }
+    label {
+      display: block;
+      color: #9a9284;
+      font-size: 12px;
+      margin: 10px 0 4px;
+    }
+    input {
+      width: 100%;
+      background: #1c1914;
+      color: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 16px;
+    }
+    details {
+      margin-top: 8px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    summary { cursor: pointer; color: #9a9284; }
+    .log {
+      margin-top: 14px;
+      font-size: 12px;
+      color: #9a9284;
+      white-space: pre-wrap;
+      min-height: 2em;
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>ACIONADOR</h1>
+  <p class="sub">Comandos de qualquer lugar, via MQTT</p>
+
+  <div class="status">
+    <span class="dot" id="dot"></span>
+    <span id="st">Desconectado</span>
+  </div>
+
+  <div class="grid">
+    <button class="big primary" type="button" onclick="send({op:'press',id:0,mode:'timed',ms:ms()})">Dedo 1</button>
+    <button class="big primary" type="button" onclick="send({op:'press',id:1,mode:'timed',ms:ms()})">Dedo 2</button>
+    <button class="big" type="button"
+      onpointerdown="send({op:'press',id:0,mode:'hold'})"
+      onpointerup="send({op:'release',id:0})"
+      onpointercancel="send({op:'release',id:0})">Segurar 1</button>
+    <button class="big" type="button"
+      onpointerdown="send({op:'press',id:1,mode:'hold'})"
+      onpointerup="send({op:'release',id:1})"
+      onpointercancel="send({op:'release',id:1})">Segurar 2</button>
+    <button class="big" type="button" onclick="send({op:'release',id:'all'})">Soltar os dois</button>
+    <button class="big" type="button" onclick="send({op:'relay',on:'toggle'})">Relé</button>
+  </div>
+
+  <label>Tempo do disparo (ms)</label>
+  <input id="ms" type="number" value="800" min="50" max="15000">
+
+  <details>
+    <summary>Conexão MQTT</summary>
+    <label>Host</label>
+    <input id="host" value="df6b1ebb.ala.us-east-1.emqxsl.com">
+    <label>Porta WebSocket (TLS)</label>
+    <input id="port" type="number" value="8084">
+    <label>Usuário</label>
+    <input id="user" value="borgeseaguilar@gmail.com" autocomplete="username">
+    <label>Senha</label>
+    <input id="pass" type="password" value="@Borges-2026" autocomplete="current-password">
+    <p style="margin:12px 0 0">
+      <button class="big primary wide" type="button" onclick="connect()">Conectar / Reconectar</button>
+    </p>
+  </details>
+
+  <p class="log" id="log"></p>
+  <p class="sub">No iPhone: Safari → Compartilhar → Adicionar à Tela de Início. Vira ícone.</p>
+</main>
+<script>
+  let client = null;
+
+  function log(t) {
+    const el = document.getElementById('log');
+    const now = new Date().toLocaleTimeString();
+    el.textContent = now + '  ' + t + '\n' + el.textContent.slice(0, 400);
+  }
+
+  function setStatus(ok, text) {
+    document.getElementById('dot').classList.toggle('on', !!ok);
+    document.getElementById('st').textContent = text;
+  }
+
+  function ms() {
+    return Math.max(50, Math.min(15000, +document.getElementById('ms').value || 800));
+  }
+
+  function url() {
+    const host = document.getElementById('host').value.trim();
+    const port = document.getElementById('port').value.trim() || '8084';
+    return 'wss://' + host + ':' + port + '/mqtt';
+  }
+
+  function connect() {
+    if (client) {
+      try { client.end(true); } catch (e) {}
+      client = null;
+    }
+    setStatus(false, 'Conectando…');
+    const opts = {
+      username: document.getElementById('user').value,
+      password: document.getElementById('pass').value,
+      clientId: 'web-' + Math.random().toString(16).slice(2, 10),
+      clean: true,
+      reconnectPeriod: 4000,
+      connectTimeout: 10000
+    };
+    try {
+      client = mqtt.connect(url(), opts);
+    } catch (e) {
+      setStatus(false, 'Erro ao iniciar');
+      log(String(e));
+      return;
+    }
+    client.on('connect', () => {
+      setStatus(true, 'Conectado');
+      log('MQTT ok');
+      client.subscribe('acionador/online');
+      client.subscribe('acionador/status');
+    });
+    client.on('reconnect', () => setStatus(false, 'Reconectando…'));
+    client.on('close', () => setStatus(false, 'Desconectado'));
+    client.on('error', (e) => {
+      setStatus(false, 'Erro');
+      log(e && e.message ? e.message : String(e));
+    });
+    client.on('message', (topic, buf) => {
+      const msg = buf.toString();
+      if (topic === 'acionador/online') {
+        setStatus(msg === '1', msg === '1' ? 'Placa no ar' : 'Placa offline');
+      }
+      log(topic + ' → ' + msg.slice(0, 120));
+    });
+  }
+
+  function send(obj) {
+    if (!client || !client.connected) {
+      log('Não conectado. Toque em Conectar.');
+      connect();
+      setTimeout(() => send(obj), 1200);
+      return;
+    }
+    const payload = JSON.stringify(obj);
+    client.publish('acionador/cmd', payload, { qos: 0, retain: false }, (err) => {
+      if (err) log('Falha: ' + err.message);
+      else log('Enviado: ' + payload);
+    });
+  }
+
+  document.querySelectorAll('button.big').forEach((btn) => {
+    const press = () => btn.classList.add('pressed');
+    const release = () => btn.classList.remove('pressed');
+    btn.addEventListener('pointerdown', press);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('pointerleave', release);
+  });
+
+  connect();
+</script>
+</body>
+</html>
